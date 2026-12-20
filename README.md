@@ -34,4 +34,6 @@ PaperMod v8.0의 실행에 필요한 파일을 `themes/PaperMod/`에 포함했�
 
 사이트 설정은 `hugo.toml`에서, 테마 커스터마이징은 루트의 `assets/css/extended/` 및 `layouts/`에서 관리할 수 있습니다.
 
-기존 배포 설정은 변경하지 않았습니다.
+## 배포
+
+`main`에 푸시하거나 PR을 병합하면 [GitHub Actions](.github/workflows/hugo.yml)가 Hugo로 빌드한 `public/`을 GitHub Pages에 배포합니다. Actions 탭에서 수동으로 다시 실행할 수도 있습니다.
