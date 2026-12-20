@@ -1,4 +1,4 @@
-# 제우스 개발 블로그
+# Jaewoo Blog
 
 [Hugo](https://gohugo.io/)와 [PaperMod](https://github.com/adityatelange/hugo-PaperMod)를 사용하는 기술 블로그입니다.
 
