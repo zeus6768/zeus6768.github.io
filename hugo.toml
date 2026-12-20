@@ -1,0 +1,57 @@
+baseURL = "https://zeus6768.github.io/"
+locale = "ko-KR"
+defaultContentLanguage = "ko"
+title = "제우스 개발 블로그"
+theme = "PaperMod"
+enableRobotsTXT = true
+
+[params]
+  author = "Jaewoo Shin"
+  description = "Who I am & Portfolio"
+  defaultTheme = "auto"
+  mainSections = ["posts"]
+  ShowReadingTime = true
+  ShowPostNavLinks = true
+  ShowCodeCopyButtons = true
+  ShowToc = true
+
+  [params.assets]
+    favicon = "/assets/images/IMG_5391_88.png"
+
+  [params.label]
+    icon = "/assets/images/IMG_5391_88.png"
+    iconHeight = 32
+
+  [params.homeInfoParams]
+    Title = "Jaewoo Shin"
+    Content = "제우스 개발 블로그"
+
+  [[params.socialIcons]]
+    name = "github"
+    url = "https://github.com/zeus6768"
+
+[markup.highlight]
+  noClasses = false
+
+[outputs]
+  home = ["HTML", "RSS", "JSON"]
+
+[[menu.main]]
+  name = "글"
+  pageRef = "/posts"
+  weight = 10
+
+[[menu.main]]
+  name = "아카이브"
+  pageRef = "/archives"
+  weight = 20
+
+[[menu.main]]
+  name = "태그"
+  pageRef = "/tags"
+  weight = 30
+
+[[menu.main]]
+  name = "검색"
+  pageRef = "/search"
+  weight = 40
