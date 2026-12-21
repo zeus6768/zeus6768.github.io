@@ -1,39 +1,39 @@
 # Jaewoo Blog
 
-[Hugo](https://gohugo.io/)와 [PaperMod](https://github.com/adityatelange/hugo-PaperMod)를 사용하는 기술 블로그입니다.
+A technical blog built with [Hugo](https://gohugo.io/) and [PaperMod](https://github.com/adityatelange/hugo-PaperMod).
 
-## 로컬 실행
+## Run locally
 
-Hugo v0.172.4에서 빌드를 검증했습니다. 같은 버전을 설치한 뒤 저장소 루트에서 실행하세요.
+The build has been verified with Hugo v0.172.4. Install the same version, then run the following command from the repository root:
 
 ```sh
 hugo server -D
 ```
 
-http://localhost:1313 에서 미리 볼 수 있습니다.
+Preview the site at http://localhost:1313.
 
-## 글 작성
+## Write a post
 
 ```sh
 hugo new content posts/my-first-post.md
 ```
 
-`content/posts/`의 Markdown 파일을 편집하고 발행할 때 `draft: false`로 변경합니다.
+Edit the Markdown file in `content/posts/` and change `draft` to `false` when you are ready to publish.
 
-## 빌드
+## Build
 
 ```sh
 hugo --minify
 ```
 
-결과는 `public/`에 생성됩니다.
+The output is generated in `public/`.
 
-## 테마
+## Theme
 
-PaperMod v8.0의 실행에 필요한 파일을 `themes/PaperMod/`에 포함했습니다. Hugo의 최신 템플릿 경로와 언어 설정에 맞춰 수정하고, 지원이 종료된 작성자 및 소셜 설정 참조를 제거했습니다. 파비콘은 기존 로고를 사용합니다. 별도의 서브모듈 초기화나 Hugo Modules 다운로드 없이 빌드할 수 있습니다. 원본 라이선스는 `themes/PaperMod/LICENSE`에 있습니다.
+The files needed to run PaperMod v8.0 are included in `themes/PaperMod/`. They have been updated for Hugo's current template paths and language settings, and references to unsupported author and social settings have been removed. The favicon uses the existing logo. The site can be built without initializing a submodule or downloading Hugo Modules. The original license is in `themes/PaperMod/LICENSE`.
 
-사이트 설정은 `hugo.toml`에서, 테마 커스터마이징은 루트의 `assets/css/extended/` 및 `layouts/`에서 관리할 수 있습니다.
+Manage site settings in `hugo.toml` and theme customizations in `assets/css/extended/` and `layouts/` at the repository root.
 
-## 배포
+## Deployment
 
-`main`에 푸시하거나 PR을 병합하면 [GitHub Actions](.github/workflows/hugo.yml)가 Hugo로 빌드한 `public/`을 GitHub Pages에 배포합니다. Actions 탭에서 수동으로 다시 실행할 수도 있습니다.
+When you push to `main` or merge a pull request, [GitHub Actions](.github/workflows/hugo.yml) builds the site with Hugo and deploys `public/` to GitHub Pages. You can also run the workflow manually from the Actions tab.
