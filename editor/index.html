@@ -111,28 +111,77 @@
         color: #eee;
       }
     }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { background: #f3f5f8; color: #202b3a; font: 15px/1.5 system-ui, sans-serif; }
+    header { position: sticky; top: 0; z-index: 2; padding: 10px 16px; background: #fff; border-bottom: 1px solid #dfe5ec; flex-wrap: wrap; }
+    header > a { font-weight: 700; text-decoration: none; margin-right: 20px; }
+    button, input, textarea { font: inherit; }
+    button, input { border: 1px solid #d5dce5; border-radius: 8px; padding: 10px 14px; }
+    button { background: #fff; color: #354356; font-weight: 600; }
+    button:hover { background: #edf2f8; }
+    button.primary { background: #285db4; border-color: #285db4; color: #fff; }
+    button.primary:hover { background: #204e99; }
+    :focus-visible { outline: 3px solid #7da7ed; outline-offset: 2px; }
+    main { max-width: 1600px; margin: auto; padding: 32px clamp(20px, 4vw, 48px); }
+    #library { margin-bottom: 20px; }
+    #title { width: 100%; margin-bottom: 16px; padding: 11px 14px; background: #fff; color: #202b3a; font-size: 19px; font-weight: 650; }
+    .fields { align-items: end; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
+    .fields label { flex-direction: column; align-items: flex-start; font-size: 13px; font-weight: 650; color: #58677a; }
+    .fields input { min-width: 180px; background: #fff; color: #202b3a; }
+    .split { gap: 20px; height: max(540px, 65vh); }
+    textarea, iframe { border: 1px solid #dfe5ec; border-radius: 10px; background: #fff; box-shadow: 0 3px 14px #253c5910; }
+    textarea { padding: 22px; color: #263445; font: 14px/1.8 ui-monospace, monospace; }
+    #status { color: #637287; font-size: 13px; margin-left: 0; margin-right: auto; order: -1; }
+    dialog { border: 1px solid #dfe5ec; border-radius: 12px; box-shadow: 0 20px 60px #10243d30; }
+    @media (max-width: 760px) {
+      header { gap: 8px; }
+      header > a { width: 100%; margin-bottom: 4px; }
+      main { padding-top: 20px; }
+      .split { grid-template-columns: 1fr; height: auto; }
+      textarea, iframe { min-height: 420px; }
+      #status { width: 100%; margin: 0; }
+    }
+
+    :root { --theme: rgb(255,255,255); --entry: rgb(255,255,255); --primary: rgb(30,30,30); --secondary: rgb(108,108,108); --tertiary: rgb(214,214,214); --content: rgb(31,31,31); --code-bg: rgb(245,245,245); --border: rgb(238,238,238); }
+    .dark { --theme: rgb(29,30,32); --entry: rgb(46,46,51); --primary: rgb(218,218,219); --secondary: rgb(155,156,157); --tertiary: rgb(65,66,68); --content: rgb(196,196,197); --code-bg: rgb(55,56,62); --border: rgb(51,51,51); }
+    body { background: var(--theme); color: var(--primary); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    header { background: var(--theme); border-color: var(--border); }
+    button, input, textarea, iframe, dialog, #title, .fields input { background: var(--entry); color: var(--primary); border-color: var(--tertiary); }
+    button:hover { background: var(--code-bg); }
+    button.primary { background: var(--primary); border-color: var(--primary); color: var(--theme); }
+    button.primary:hover { background: var(--secondary); border-color: var(--secondary); }
+    .fields label, #status { color: var(--secondary); }
+    textarea { color: var(--content); }
+
+    @media (min-width: 761px) {
+      main { max-width: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto auto minmax(0, 1fr); min-height: calc(100vh - 74px); }
+      #library, #notice, #title, .fields { grid-column: 1; margin: 0; }
+      #library { grid-row: 1; }
+      #notice { grid-row: 2; }
+      #library:empty, #notice:empty { display: none; }
+      #title { grid-row: 3; border-radius: 0; border-width: 0 0 1px; }
+      .fields { grid-row: 4; padding: 0; border-bottom: 1px solid var(--border); }
+      .fields label { flex-direction: row; align-items: center; }
+      .fields input { border: 0; width: 100%; padding: 11px 14px; border-radius: 0; font-size: 15px; font-weight: 400; }
+      .split { display: contents; }
+      #body { grid-column: 1; grid-row: 5; min-height: 60vh; border: 0; border-radius: 0; }
+      #preview { grid-column: 2; grid-row: 1 / 6; height: 100%; min-height: calc(100vh - 74px); border-radius: 0; }
+    }
   </style>
+  <script>
+    if (localStorage.getItem("pref-theme") === "dark" || (!localStorage.getItem("pref-theme") && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("dark");
+  </script>
   <header>
-    <a href="/">블로그</a><button id="new">새 글</button
-    ><button id="save">임시저장</button
+    <button id="save">임시저장</button
     ><button id="publish" class="primary">발행</button
-    ><button id="delete">글 삭제</button><span id="status"></span>
+    ><button id="delete" hidden>글 삭제</button><span id="status"></span>
   </header>
   <main>
     <div id="library"></div>
     <div id="notice" role="alert"></div>
     <input id="title" placeholder="제목" aria-label="제목" />
-    <div class="fields">
-      <label>태그 <input id="tags" placeholder="쉼표로 구분" /></label
-      ><label>날짜 <input id="date" /></label
-      ><button id="attach">이미지 첨부</button
-      ><input
-        id="file"
-        type="file"
-        accept="image/png,image/jpeg,image/webp,image/gif"
-        hidden
-      />
-    </div>
+    <div class="fields"><input id="tags" placeholder="태그 (쉼표로 구분)" aria-label="태그" /></div>
     <div class="split">
       <textarea
         id="body"
@@ -186,7 +235,7 @@
           .value.split(",")
           .map((s) => s.trim())
           .filter(Boolean),
-        date: $("date").value,
+        date: draft.date,
       };
     }
     async function library() {
@@ -210,8 +259,7 @@
       $("title").value = draft.title;
       $("body").value = draft.body;
       $("tags").value = draft.tags.join(", ");
-      $("date").value = draft.date;
-      $("delete").disabled = !draft.source;
+      $("delete").hidden = !draft.source;
       $("notice").textContent = "";
       await preview();
     }
@@ -252,11 +300,6 @@
         previewTimer = setTimeout(() => preview().catch(error), 500);
       };
     $("save").onclick = () => save().then(library).catch(error);
-    $("new").onclick = () =>
-      save()
-        .then(() => open())
-        .catch(error);
-    $("attach").onclick = () => $("file").click();
     async function attach(file) {
       if (!file) return;
       const start = $("body").selectionStart,
@@ -270,7 +313,6 @@
       $("body").setRangeText(`![이미지](${image.url})`, start, end, "end");
       $("body").oninput();
     }
-    $("file").onchange = () => attach($("file").files[0]).catch(error);
     $("body").ondragover = (e) => e.preventDefault();
     $("body").ondrop = (e) => {
       if (e.dataTransfer.files.length) {
@@ -328,4 +370,5 @@
       }
     })().catch(error);
   </script>
+</body>
 </html>

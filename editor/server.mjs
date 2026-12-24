@@ -357,7 +357,10 @@ const types = {
 };
 const server = http.createServer(async (req, res) => {
   try {
-    if (req.headers.host !== `127.0.0.1:${port}`) fail("허용되지 않은 Host");
+    const host = req.headers.host;
+    if (host !== `127.0.0.1:${port}` && host !== `localhost:${port}`)
+      fail("허용되지 않은 Host");
+    const origin = `http://${host}`;
     const url = new URL(req.url, origin),
       route = url.pathname;
     const send = (value, type = "application/json") => {
@@ -389,7 +392,8 @@ const server = http.createServer(async (req, res) => {
       for (const file of await fs.readdir(state)) {
         if (/^[a-f0-9-]{36}\.json$/.test(file)) {
           const d = JSON.parse(await fs.readFile(path.join(state, file)));
-          if (!d.published) drafts.push({ id: d.id, title: d.title });
+          if (!d.published && (d.source || d.title?.trim() || d.body?.trim() || d.tags?.length))
+            drafts.push({ id: d.id, title: d.title });
         }
       }
       return send({ posts, drafts });
@@ -563,7 +567,8 @@ const server = http.createServer(async (req, res) => {
           .toString()
           .replace(
             "</body>",
-            `<nav style="position:fixed;bottom:20px;right:20px;background:#222;color:white;padding:14px;border-radius:8px;z-index:9999"><a href="/__editor">글쓰기 · 임시저장</a> ${source ? `<a href="${link}">수정 · 삭제</a>` : ""}</nav></body>`,
+            (await fs.readFile(path.join(root, "editor", "toolbar.html"), "utf8"))
+              .replace("<!-- edit-link -->", source ? `<a href="${link}">수정 · 삭제</a>` : ""),
           ),
         "text/html; charset=utf-8",
       );

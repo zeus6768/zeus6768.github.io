@@ -1,6 +1,12 @@
 {
-  "files": ["public/**/index.html"],
-  "exclude": ["public/**/page/1/index.html"],
+  "files": [
+    "public/**/index.html",
+    "editor/toolbar.html",
+    "editor/index.html"
+  ],
+  "exclude": [
+    "public/**/page/1/index.html"
+  ],
   "insertBefore": "</body>",
   "commentSyntax": "html",
   "cspChecked": true
