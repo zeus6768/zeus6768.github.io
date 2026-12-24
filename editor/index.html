@@ -124,7 +124,7 @@
     .fields input { min-width: 180px; background: #fff; color: #202b3a; }
     .split { gap: 20px; height: max(540px, 65vh); }
     textarea, iframe { border: 1px solid #dfe5ec; border-radius: 10px; background: #fff; box-shadow: 0 3px 14px #253c5910; }
-    textarea { padding: 22px; color: #263445; font: 14px/1.8 ui-monospace, monospace; }
+    textarea { padding: 22px 14px; color: #263445; font: 14px/1.8 ui-monospace, monospace; }
     #status { color: #637287; font-size: 13px; margin: 0; }
     #back { margin-right: auto; }
     dialog { border: 1px solid #dfe5ec; border-radius: 12px; box-shadow: 0 20px 60px #10243d30; }
@@ -142,6 +142,7 @@
     body { background: var(--theme); color: var(--primary); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     header { background: var(--theme); border-color: var(--border); }
     button, input, textarea, iframe, dialog, #title, .fields input { background: var(--entry); color: var(--primary); border-color: var(--tertiary); }
+    #preview { border-color: var(--border); box-shadow: none; }
     button:hover { background: var(--code-bg); }
     button.primary { background: var(--primary); border-color: var(--primary); color: var(--theme); }
     button.primary:hover { background: var(--secondary); border-color: var(--secondary); }
@@ -153,23 +154,41 @@
       #notice, #title, .fields { grid-column: 1; margin: 0; }
       #notice { grid-row: 2; }
       #notice:empty { display: none; }
-      #title { grid-row: 3; border-radius: 0; border-width: 0 0 1px; }
+      #title { grid-row: 3; height: 56px; border-radius: 0; border-width: 0 0 1px; border-color: var(--border); }
       .fields { grid-row: 4; padding: 0; border-bottom: 1px solid var(--border); }
       .fields label { flex-direction: row; align-items: center; }
-      .fields input { border: 0; width: 100%; padding: 11px 14px; border-radius: 0; font-size: 15px; font-weight: 400; }
+      .fields input { border: 0; width: 100%; height: 55px; padding: 11px 14px; border-radius: 0; font-size: 15px; font-weight: 400; }
       .split { display: contents; }
       #body { grid-column: 1; grid-row: 5; min-height: 60vh; border: 0; border-radius: 0; }
       #preview { grid-column: 2; grid-row: 1 / 6; height: 100%; min-height: calc(100vh - 74px); border-radius: 0; }
     }
     header button, header button.primary { border: 0; background: transparent; color: var(--primary); }
     header button:hover, header button.primary:hover { background: var(--code-bg); }
+    #theme-toggle { display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+    .dark #theme-moon, :root:not(.dark) #theme-sun { display: none; }
   </style>
   <script>
-    if (localStorage.getItem("pref-theme") === "dark" || (!localStorage.getItem("pref-theme") && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("dark");
+    const colorScheme = matchMedia("(prefers-color-scheme: dark)");
+    function syncTheme() {
+      const preference = localStorage.getItem("pref-theme");
+      const dark = preference === "dark" || (!preference && colorScheme.matches);
+      document.documentElement.classList.toggle("dark", dark);
+      const previewBody = document.getElementById("preview")?.contentDocument?.body;
+      if (previewBody) previewBody.classList.toggle("dark", dark);
+      const toggle = document.getElementById("theme-toggle");
+      if (toggle) toggle.setAttribute("aria-label", dark ? "밝은 테마로 변경" : "어두운 테마로 변경");
+    }
+    syncTheme();
+    window.addEventListener("storage", event => { if (event.key === "pref-theme" || event.key === null) syncTheme(); });
+    colorScheme.addEventListener("change", syncTheme);
   </script>
   <header>
     <button id="back" type="button">← 뒤로</button><button id="save">임시저장</button
     ><button id="publish" class="primary">발행</button
+    ><button id="theme-toggle" type="button" accesskey="t" aria-label="테마 변경" title="테마 변경 (Alt + T)">
+      <svg id="theme-moon" width="24" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+      <svg id="theme-sun" width="24" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+    </button
     ><button id="delete" hidden>글 삭제</button><span id="status"></span>
   </header>
   <main>
@@ -270,7 +289,13 @@
         if (!frame.hasAttribute("srcdoc")) {
           frame.srcdoc = html.replace(
             "</head>",
-            "<style>body > header, body > footer, body > a.top-link { display: none !important; }</style></head>",
+            `<style>
+              body:not(.dark) { --theme: rgb(255,255,255); --entry: rgb(255,255,255); --primary: rgb(30,30,30); --secondary: rgb(108,108,108); --tertiary: rgb(214,214,214); --content: rgb(31,31,31); --code-bg: rgb(245,245,245); --code-block-bg: rgb(28,29,33); --border: rgb(238,238,238); }
+              body.dark { --code-block-bg: var(--code-bg); }
+              body { background: var(--entry); }
+              body > header, body > footer, body > a.top-link { display: none !important; }
+              .post-header .post-tags { margin-top: 16px; }
+            </style></head>`,
           );
         }
         return;
@@ -280,6 +305,10 @@
       const scrollX = frame.contentWindow.scrollX;
       const scrollY = frame.contentWindow.scrollY;
       doc.body.replaceChildren(...Array.from(next.body.childNodes, node => doc.importNode(node, true)));
+      doc.body.classList.toggle("dark", document.documentElement.classList.contains("dark"));
+      const tags = doc.querySelector(".post-footer .post-tags");
+      const header = doc.querySelector(".post-header");
+      if (tags && header) header.append(tags);
       frame.contentWindow.scrollTo(scrollX, scrollY);
     }
     $("preview").addEventListener("load", () => {
@@ -312,6 +341,11 @@
       };
     $("back").onclick = () => save().then(() => { location.href = "/"; }).catch(error);
     $("save").onclick = () => save().catch(error);
+    $("theme-toggle").onclick = () => {
+      localStorage.setItem("pref-theme", document.documentElement.classList.contains("dark") ? "light" : "dark");
+      syncTheme();
+    };
+    syncTheme();
     async function attach(file) {
       if (!file) return;
       const start = $("body").selectionStart,

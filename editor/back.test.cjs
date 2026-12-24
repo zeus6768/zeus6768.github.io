@@ -27,12 +27,25 @@ function startEditor({ rejectSave = false, search = "" } = {}) {
     return { ok: true, json: async () => result, text: async () => "" };
   };
   const context = {
-    document: { getElementById: (id) => elements[id] || null, createElement: () => ({}) },
-    location, URLSearchParams, fetch, setTimeout, clearTimeout, console,
+    document: { getElementById: (id) => elements[id] || null, createElement: () => ({}), documentElement: { classList: { contains: () => true } } },
+    location, URLSearchParams, fetch, setTimeout, clearTimeout, console, syncTheme() {},
+    localStorage: { setItem(key, value) { this[key] = value; } },
   };
   vm.runInNewContext(script, context);
   return { elements, location, calls, releaseSave, context };
 }
+
+test("theme toggle stores the opposite preference and applies it", () => {
+  const editor = startEditor();
+  let applied = 0;
+  editor.context.syncTheme = () => { applied++; };
+  editor.elements['theme-toggle'].onclick();
+  assert.equal(editor.context.localStorage['pref-theme'], 'light');
+  editor.context.document.documentElement.classList.contains = () => false;
+  editor.elements['theme-toggle'].onclick();
+  assert.equal(editor.context.localStorage['pref-theme'], 'dark');
+  assert.equal(applied, 2);
+});
 
 test("preview updates its document without navigating the iframe again", async () => {
   const editor = startEditor();
@@ -42,12 +55,21 @@ test("preview updates its document without navigating the iframe again", async (
   const frame = editor.elements.preview;
   frame.hasAttribute = () => loads > 0;
   Object.defineProperty(frame, "srcdoc", { set() { loads++; }, configurable: true });
-  frame.contentDocument = { body: { replaceChildren(...nodes) { children = nodes; } }, importNode: node => node };
+  const tags = {};
+  let movedTags;
+  let dark;
+  frame.contentDocument = { body: { replaceChildren(...nodes) { children = nodes; }, classList: { toggle(name, value) { dark = value; } } }, importNode: node => node,
+    querySelector(selector) { return selector === '.post-footer .post-tags' ? tags : { append(node) { movedTags = node; } }; } };
   frame.contentWindow = { scrollX: 0, scrollY: 23, scrollTo(x, y) { assert.equal(y, 23); } };
   editor.context.DOMParser = class { parseFromString(html) { return { body: { childNodes: [html] } }; } };
   vm.runInNewContext('previewReady = false; renderPreview("first"); previewReady = true; renderPreview("second")', editor.context);
   assert.equal(loads, 1);
   assert.deepEqual(children, ["second"]);
+  assert.equal(movedTags, tags);
+  assert.equal(dark, true);
+  editor.context.document.documentElement.classList.contains = () => false;
+  vm.runInNewContext('renderPreview("third")', editor.context);
+  assert.equal(dark, false);
 });
 
 test("opens the draft selected on the home page", async () => {

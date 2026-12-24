@@ -1,5 +1,10 @@
-<style>.editor-toolbar a { display: block; padding: 14px; }</style>
-<nav class="editor-toolbar" style="position:fixed;bottom:20px;right:20px;background:#222;color:white;border-radius:8px;z-index:9999">
+<style>
+  .editor-toolbar { position: fixed; bottom: 20px; right: 20px; background: var(--primary); border-radius: var(--radius); z-index: 9999; }
+  .editor-toolbar a { display: block; padding: 14px; color: var(--theme); }
+  .editor-toolbar a:hover { opacity: .8; }
+  .editor-toolbar a:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: var(--radius); }
+</style>
+<nav class="editor-toolbar">
 <a href="/__editor">글쓰기</a>
  <!-- edit-link --></nav>
 </body>

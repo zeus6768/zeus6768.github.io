@@ -14,13 +14,10 @@ enableRobotsTXT = true
   ShowPostNavLinks = true
   ShowCodeCopyButtons = true
   ShowToc = true
+  disableSpecial1stPost = true
 
   [params.assets]
     favicon = "/assets/images/IMG_5391_88.png"
-
-  [params.homeInfoParams]
-    Title = "Jaewoo Shin"
-    Content = "Jaewoo Blog"
 
   [[params.socialIcons]]
     name = "github"

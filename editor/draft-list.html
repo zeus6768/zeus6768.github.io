@@ -24,12 +24,23 @@
         link.href = '/__editor?id=' + encodeURIComponent(draft.id);
         link.setAttribute('aria-label', `${title.textContent} 편집`);
         header.append(title);
-        article.append(header, link);
+        article.append(header);
+        if (draft.savedAt && !Number.isNaN(Date.parse(draft.savedAt))) {
+          const footer = document.createElement('footer');
+          footer.className = 'entry-footer';
+          footer.style.marginTop = '8px';
+          const time = document.createElement('time');
+          time.dateTime = draft.savedAt;
+          time.textContent = '임시저장 · ' + new Intl.DateTimeFormat('ko-KR', {
+            year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit'
+          }).format(new Date(draft.savedAt));
+          footer.append(time);
+          article.append(footer);
+        }
+        article.append(link);
         section.append(article);
       }
-      const intro = main.querySelector('.home-info');
-      if (intro) intro.after(section);
-      else main.prepend(section);
+      main.prepend(section);
     } catch (error) {
       console.error('임시저장된 글을 불러오지 못했습니다.', error);
     }
