@@ -78,12 +78,6 @@
     dialog {
       min-width: 40vw;
     }
-    #library {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 18px;
-    }
     #status {
       margin-left: auto;
     }
@@ -124,7 +118,6 @@
     button.primary:hover { background: #204e99; }
     :focus-visible { outline: 3px solid #7da7ed; outline-offset: 2px; }
     main { max-width: 1600px; margin: auto; padding: 32px clamp(20px, 4vw, 48px); }
-    #library { margin-bottom: 20px; }
     #title { width: 100%; margin-bottom: 16px; padding: 11px 14px; background: #fff; color: #202b3a; font-size: 19px; font-weight: 650; }
     .fields { align-items: end; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
     .fields label { flex-direction: column; align-items: flex-start; font-size: 13px; font-weight: 650; color: #58677a; }
@@ -157,10 +150,9 @@
 
     @media (min-width: 761px) {
       main { max-width: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto auto minmax(0, 1fr); min-height: calc(100vh - 74px); }
-      #library, #notice, #title, .fields { grid-column: 1; margin: 0; }
-      #library { grid-row: 1; }
+      #notice, #title, .fields { grid-column: 1; margin: 0; }
       #notice { grid-row: 2; }
-      #library:empty, #notice:empty { display: none; }
+      #notice:empty { display: none; }
       #title { grid-row: 3; border-radius: 0; border-width: 0 0 1px; }
       .fields { grid-row: 4; padding: 0; border-bottom: 1px solid var(--border); }
       .fields label { flex-direction: row; align-items: center; }
@@ -181,7 +173,6 @@
     ><button id="delete" hidden>글 삭제</button><span id="status"></span>
   </header>
   <main>
-    <div id="library"></div>
     <div id="notice" role="alert"></div>
     <input id="title" placeholder="제목" aria-label="제목" />
     <div class="fields"><input id="tags" placeholder="태그 (쉼표로 구분)" aria-label="태그" /></div>
@@ -210,7 +201,9 @@
       timer,
       previewTimer,
       chain = Promise.resolve(),
-      version = 0;
+      version = 0,
+      previewReady = false,
+      pendingPreview = null;
     async function api(route, data) {
       const r = await fetch(
         "/api/" + route,
@@ -241,19 +234,6 @@
         date: draft.date,
       };
     }
-    async function library() {
-      const list = await api("list");
-      $("library").replaceChildren();
-      for (const [kind, items] of Object.entries(list))
-        for (const item of items) {
-          const b = document.createElement("button");
-          b.textContent =
-            (kind === "drafts" ? "임시저장 · " : "글 · ") +
-            (item.title || "제목 없음");
-          b.onclick = () => open(item).catch(error);
-          $("library").append(b);
-        }
-    }
     async function open(item = {}) {
       clearTimeout(timer);
       if (draft) await save();
@@ -283,6 +263,34 @@
         });
       return chain;
     }
+    function renderPreview(html) {
+      const frame = $("preview");
+      if (!previewReady) {
+        pendingPreview = html;
+        if (!frame.hasAttribute("srcdoc")) {
+          frame.srcdoc = html.replace(
+            "</head>",
+            "<style>body > header, body > footer, body > a.top-link { display: none !important; }</style></head>",
+          );
+        }
+        return;
+      }
+      const doc = frame.contentDocument;
+      const next = new DOMParser().parseFromString(html, "text/html");
+      const scrollX = frame.contentWindow.scrollX;
+      const scrollY = frame.contentWindow.scrollY;
+      doc.body.replaceChildren(...Array.from(next.body.childNodes, node => doc.importNode(node, true)));
+      frame.contentWindow.scrollTo(scrollX, scrollY);
+    }
+    $("preview").addEventListener("load", () => {
+      if (!$('preview').hasAttribute('srcdoc')) return;
+      previewReady = true;
+      if (pendingPreview !== null) {
+        const html = pendingPreview;
+        pendingPreview = null;
+        renderPreview(html);
+      }
+    });
     async function preview() {
       const current = ++version;
       const r = await fetch("/api/preview", {
@@ -292,9 +300,9 @@
       });
       if (!r.ok) throw Error((await r.json()).error);
       const html = await r.text();
-      if (current === version) $("preview").srcdoc = html;
+      if (current === version) renderPreview(html);
     }
-    for (const id of ["title", "body", "tags", "date"])
+    for (const id of ["title", "body", "tags"])
       $(id).oninput = () => {
         $("status").textContent = "저장 대기";
         clearTimeout(timer);
@@ -303,7 +311,7 @@
         previewTimer = setTimeout(() => preview().catch(error), 500);
       };
     $("back").onclick = () => save().then(() => { location.href = "/"; }).catch(error);
-    $("save").onclick = () => save().then(library).catch(error);
+    $("save").onclick = () => save().catch(error);
     async function attach(file) {
       if (!file) return;
       const start = $("body").selectionStart,
@@ -361,10 +369,12 @@
     $("delete").onclick = () => publish(true);
     $("close").onclick = () => $("loading").close();
     (async () => {
-      await library();
+      const params = new URLSearchParams(location.search);
       await open(
-        new URLSearchParams(location.search).has("source")
-          ? { source: new URLSearchParams(location.search).get("source") }
+        params.has("id")
+          ? { id: params.get("id") }
+          : params.has("source")
+          ? { source: params.get("source") }
           : {},
       );
       const job = await api("job");

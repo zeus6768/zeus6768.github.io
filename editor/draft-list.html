@@ -1,0 +1,37 @@
+<script>
+  (async () => {
+    try {
+      const response = await fetch('/api/list');
+      if (!response.ok) throw new Error('초안 목록을 불러오지 못했습니다.');
+      const { drafts } = await response.json();
+      const main = document.querySelector('main.main');
+      if (!main || !drafts.length) return;
+      const section = document.createElement('section');
+      section.setAttribute('aria-label', '임시저장된 글');
+      const heading = document.createElement('h2');
+      heading.textContent = '임시저장된 글';
+      heading.style.margin = '24px 0 16px';
+      section.append(heading);
+      for (const draft of drafts) {
+        const article = document.createElement('article');
+        article.className = 'post-entry';
+        const header = document.createElement('header');
+        header.className = 'entry-header';
+        const title = document.createElement('h2');
+        title.textContent = draft.title || '제목 없음';
+        const link = document.createElement('a');
+        link.className = 'entry-link';
+        link.href = '/__editor?id=' + encodeURIComponent(draft.id);
+        link.setAttribute('aria-label', `${title.textContent} 편집`);
+        header.append(title);
+        article.append(header, link);
+        section.append(article);
+      }
+      const intro = main.querySelector('.home-info');
+      if (intro) intro.after(section);
+      else main.prepend(section);
+    } catch (error) {
+      console.error('임시저장된 글을 불러오지 못했습니다.', error);
+    }
+  })();
+</script>

@@ -312,6 +312,87 @@ async function publish(id, remove) {
   })();
   return journal;
 }
+async function publishHome(data) {
+  if (busy || journal?.active || (journal?.pushed && journal.run?.status !== "completed"))
+    fail("배포 작업이 진행 중입니다.");
+  const title = String(data.title || "").trim();
+  const content = String(data.content || "").trim();
+  const github = String(data.github || "").trim();
+  if (!title) fail("제목을 입력하세요.");
+  let url;
+  try { url = new URL(github); } catch { fail("올바른 GitHub 주소를 입력하세요."); }
+  if (url.protocol !== "https:" || url.hostname !== "github.com" || url.username || url.password)
+    fail("https://github.com/으로 시작하는 주소를 입력하세요.");
+  const original = await fs.readFile(path.join(root, "hugo.toml"), "utf8");
+  if (hash(original) !== data.revision) fail("설정이 변경되었습니다. 다시 열어주세요.");
+  if (await run("git", ["status", "--porcelain", "--", "hugo.toml"]))
+    fail("hugo.toml에 저장되지 않은 Git 변경이 있습니다. 먼저 커밋하거나 정리하세요.");
+  const config = TOML.parse(original);
+  const icons = config.params?.socialIcons;
+  const githubs = Array.isArray(icons) ? icons.filter(icon => icon.name?.toLowerCase() === "github") : [];
+  if (githubs.length !== 1) fail("GitHub 링크 설정을 확인하세요.");
+  const replaceSection = (text, section, field, value) => {
+    const header = section.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const match = text.match(new RegExp(`(^[ \\t]*${header}[ \\t]*\\r?\\n)([\\s\\S]*?)(?=^[ \\t]*\\[|$(?![\\s\\S]))`, "m"));
+    if (!match) fail("홈 소개 설정 형식을 확인하세요.");
+    const key = new RegExp(`^([ \\t]*${field}[ \\t]*=[ \\t]*).*$`, "m");
+    if (!key.test(match[2])) fail("홈 소개 설정 항목을 확인하세요.");
+    return text.replace(match[0], match[1] + match[2].replace(key, (_, prefix) => prefix + JSON.stringify(value)));
+  };
+  let updated = replaceSection(original, "[params.homeInfoParams]", "Title", title);
+  updated = replaceSection(updated, "[params.homeInfoParams]", "Content", content);
+  const iconPattern = /(^[ \t]*\[\[params\.socialIcons\]\][ \t]*\r?\n)([\s\S]*?)(?=^[ \t]*\[|$(?![\s\S]))/gm;
+  updated = updated.replace(iconPattern, (all, header, body) => {
+    if (!/^\s*name\s*=\s*["']github["']\s*$/im.test(body)) return all;
+    if (!/^\s*url\s*=.*$/im.test(body)) fail("GitHub 링크 설정을 확인하세요.");
+    return header + body.replace(/^([ \t]*url[ \t]*=[ \t]*).*$/im, (_, prefix) => prefix + JSON.stringify(github));
+  });
+  TOML.parse(updated);
+  if (updated === original) fail("변경된 내용이 없습니다.");
+  busy = true;
+  journal = { id: randomUUID(), active: true, message: "홈 소개 발행 준비 중", kind: "home" };
+  await persist();
+  const step = async message => { journal.message = message; await persist(); };
+  (async () => {
+    let work;
+    try {
+      await step("Git 상태 확인 중");
+      if ((await run("git", ["branch", "--show-current"])) !== "main") fail("main 브랜치에서 실행하세요.");
+      if (await run("git", ["diff", "--cached", "--name-only"])) fail("스테이징된 변경을 먼저 정리하세요.");
+      await run("git", ["fetch", "origin", "main"]);
+      const head = await run("git", ["rev-parse", "HEAD"]);
+      if (head !== await run("git", ["rev-parse", "origin/main"])) fail("로컬 main과 원격 main을 먼저 동기화하세요.");
+      if (hash(await fs.readFile(path.join(root, "hugo.toml"), "utf8")) !== data.revision || await run("git", ["status", "--porcelain", "--", "hugo.toml"]))
+        fail("홈 설정이 변경되었습니다. 다시 열어주세요.");
+      work = await fs.mkdtemp(path.join(os.tmpdir(), "blog-home-publish-"));
+      await run("git", ["worktree", "add", "--detach", work, head]);
+      await fs.writeFile(path.join(work, "hugo.toml"), updated);
+      await step("Hugo 빌드 확인 중");
+      await run("hugo", ["--minify", "--panicOnWarning"], work);
+      await run("git", ["add", "--", "hugo.toml"], work);
+      await run("git", ["commit", "-m", "Update home introduction"], work);
+      journal.sha = await run("git", ["rev-parse", "HEAD"], work);
+      journal.files = ["hugo.toml"];
+      await persist();
+      await step("main에 푸시 중");
+      await run("git", ["push", "origin", "HEAD:main"], work);
+      journal.pushed = true;
+      await persist();
+      if ((await run("git", ["rev-parse", "HEAD"])) !== head || hash(await fs.readFile(path.join(root, "hugo.toml"), "utf8")) !== data.revision || await run("git", ["status", "--porcelain", "--", "hugo.toml"]))
+        fail("푸시 완료. 로컬 변경이 있어 수동 동기화가 필요합니다.");
+      await fs.writeFile(path.join(root, "hugo.toml"), updated);
+      await run("git", ["update-ref", "refs/heads/main", journal.sha, head]);
+      await run("git", ["reset", "--quiet", journal.sha, "--", "hugo.toml"]);
+      await run("hugo", ["-D", "--destination", path.join(state, "site"), "--baseURL", origin + "/"]);
+      await step("GitHub Actions 배포 대기 중");
+    } catch (e) { journal.error = e.message; journal.message = e.message; }
+    finally {
+      if (work) await run("git", ["worktree", "remove", "--force", work]).catch(() => {});
+      journal.active = false; busy = false; await persist();
+    }
+  })();
+  return journal;
+}
 const previewRoot = await fs.mkdtemp(path.join(os.tmpdir(), "blog-preview-"));
 let previewQueue = Promise.resolve();
 async function preview(d) {
@@ -379,6 +460,14 @@ const server = http.createServer(async (req, res) => {
       }
       data = JSON.parse(Buffer.concat(parts));
     }
+    if (route === "/api/home" && req.method === "GET") {
+      const raw = await fs.readFile(path.join(root, "hugo.toml"), "utf8");
+      const config = TOML.parse(raw);
+      const github = config.params?.socialIcons?.find(icon => icon.name?.toLowerCase() === "github");
+      return send({ title: config.params?.homeInfoParams?.Title || "", content: config.params?.homeInfoParams?.Content || "", github: github?.url || "", revision: hash(raw) });
+    }
+    if (route === "/api/home/publish" && req.method === "POST" && data)
+      return send(await publishHome(data));
     if (route === "/api/list") {
       const posts = [];
       for (const relative of await walk(path.join(root, "content", "posts"))) {
@@ -567,6 +656,7 @@ const server = http.createServer(async (req, res) => {
           .toString()
           .replace(
             "</body>",
+            (route === "/" ? (await fs.readFile(path.join(root, "editor", "draft-list.html"), "utf8")) + (await fs.readFile(path.join(root, "editor", "home-editor.html"), "utf8")) : "") +
             (await fs.readFile(path.join(root, "editor", "toolbar.html"), "utf8"))
               .replace("<!-- edit-link -->", source ? `<a href="${link}">수정 · 삭제</a>` : ""),
           ),

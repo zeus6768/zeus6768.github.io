@@ -18,10 +18,6 @@ enableRobotsTXT = true
   [params.assets]
     favicon = "/assets/images/IMG_5391_88.png"
 
-  [params.label]
-    icon = "/assets/images/IMG_5391_88.png"
-    iconHeight = 32
-
   [params.homeInfoParams]
     Title = "Jaewoo Shin"
     Content = "Jaewoo Blog"
