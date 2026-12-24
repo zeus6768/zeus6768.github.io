@@ -1,0 +1,30 @@
+{
+  "name": "zeus6768.github.io",
+  "version": "1.0.0",
+  "description": "A technical blog built with [Hugo](https://gohugo.io/) and [PaperMod](https://github.com/adityatelange/hugo-PaperMod).",
+  "scripts": {
+    "start": "node editor/server.mjs",
+    "check": "node --check editor/server.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zeus6768/zeus6768.github.io.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/zeus6768/zeus6768.github.io/issues"
+  },
+  "homepage": "https://github.com/zeus6768/zeus6768.github.io#readme",
+  "dependencies": {
+    "@iarna/toml": "^2.2.5",
+    "csv-parse": "^7.0.3",
+    "yaml": "^2.9.1"
+  },
+  "private": true,
+  "devDependencies": {
+    "prettier": "^3.10.3"
+  }
+}
